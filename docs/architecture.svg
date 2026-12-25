@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300">
+  <rect width="880" height="300" rx="14" fill="#0b0c10"/>
+  <rect x="8" y="8" width="864" height="284" rx="10" fill="none" stroke="#252936" stroke-width="1.5"/>
+  <text x="440" y="38" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="16" font-weight="bold">TAPEFORGE — PURE NAND + D-LATCH HARDWARE STACK</text>
+  <text x="440" y="56" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="11">346 Primitive 2-Input NAND Gates (ALU) + 20 NANDs (4-Bit D-Latch Accumulator) · Zero External Dependencies</text>
+
+  <!-- Layer 1: Primitive -->
+  <rect x="30" y="82" width="165" height="176" rx="10" fill="#12141b" stroke="#d9a74a" stroke-width="1.5"/>
+  <text x="112" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">LAYER 1 · PRIMITIVE</text>
+  <rect x="46" y="124" width="133" height="52" rx="7" fill="rgba(217,167,74,0.14)" stroke="#d9a74a"/>
+  <text x="112" y="147" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">NAND2(a, b)</text>
+  <text x="112" y="165" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">1 Transistor Unit</text>
+  <rect x="46" y="190" width="133" height="52" rx="7" fill="rgba(52,211,153,0.1)" stroke="#34d399"/>
+  <text x="112" y="213" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">D-LATCH</text>
+  <text x="112" y="231" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">5-NAND Memory Cell</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="195" y1="170" x2="230" y2="170" stroke="#d9a74a" stroke-width="2"/>
+  <polygon points="230,165 240,170 230,175" fill="#d9a74a"/>
+
+  <!-- Layer 2: Gates & Blocks -->
+  <rect x="242" y="82" width="188" height="176" rx="10" fill="#12141b" stroke="#2d3345" stroke-width="1.5"/>
+  <text x="336" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">LAYER 2 · BUILDING BLOCKS</text>
+  <text x="336" y="136" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">NOT (1) · AND (2) · OR (3)</text>
+  <text x="336" y="158" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">NOR (4) · XOR (4) · MUX2 (4)</text>
+  <text x="336" y="180" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Half Adder (5 NANDs)</text>
+  <text x="336" y="202" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Full Adder (9 NANDs)</text>
+  <text x="336" y="232" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="10">4-Bit Ripple Adder (36 NANDs)</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="430" y1="170" x2="465" y2="170" stroke="#d9a74a" stroke-width="2"/>
+  <polygon points="465,165 475,170 465,175" fill="#d9a74a"/>
+
+  <!-- Layer 3: 4-Bit ALU -->
+  <rect x="477" y="82" width="188" height="176" rx="10" fill="#12141b" stroke="#d9a74a" stroke-width="1.5"/>
+  <text x="571" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">LAYER 3 · 4-BIT ALU</text>
+  <text x="571" y="134" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">8 Forkable Opcodes:</text>
+  <text x="571" y="156" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">ADD · SUB · AND · OR</text>
+  <text x="571" y="176" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">XOR · NOT · SHL · INC</text>
+  <text x="571" y="204" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="11">Flags: C · Z · N · V</text>
+  <text x="571" y="232" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">8:1 NAND MUX + Accumulator</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="665" y1="170" x2="700" y2="170" stroke="#d9a74a" stroke-width="2"/>
+  <polygon points="700,165 710,170 700,175" fill="#d9a74a"/>
+
+  <!-- Layer 4: Outputs -->
+  <rect x="712" y="82" width="138" height="176" rx="10" fill="#12141b" stroke="#2d3345" stroke-width="1.5"/>
+  <text x="781" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">OUTPUTS</text>
+  <text x="781" y="140" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Live Studio UI</text>
+  <text x="781" y="166" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Verilog (.v)</text>
+  <text x="781" y="192" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Gate Graph JSON</text>
+  <text x="781" y="218" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="11">2,872 Tests</text>
+  <text x="781" y="238" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">100% Verified</text>
+</svg>
