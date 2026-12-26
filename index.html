@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TapeForge — 4-Bit NAND-to-ALU Hardware Studio</title>
-  <meta name="description" content="Zero-dependency 4-bit NAND-to-ALU simulator, netlist compiler, and structural Verilog exporter built for TapeOut and TapeGit.">
+  <title>TapeForge v2.0 — Pure-NAND 8-Bit Microprocessor (TF-8) &amp; Silicon EDA</title>
+  <meta name="description" content="Zero-dependency pure-NAND 8-bit Ripple/CLA ALU, TF-8 CPU, STA, fault injection, formal equivalence, and silicon EDA exporters for TapeOut and TapeGit.">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -12,188 +12,198 @@
     <div class="brand">
       <span class="emblem" aria-hidden="true">&#8904;</span>
       <div>
-        <h1>TapeForge</h1>
-        <p class="subtitle">Pure NAND-to-ALU Studio &amp; Netlist Compiler</p>
+        <h1>TapeForge <span class="ver">v2.0</span></h1>
+        <p class="subtitle">Pure-NAND 8-Bit Microprocessor (TF-8) &amp; Silicon EDA Workbench</p>
       </div>
     </div>
-    <div class="stats-pill" id="headerStats">
-      <span>346 ALU NANDs</span>
-      <span class="sep">&middot;</span>
-      <span>20 Latch NANDs</span>
-      <span class="sep">&middot;</span>
-      <span>Depth 24</span>
-    </div>
+    <div class="stats-pill" id="headerStats">Loading silicon…</div>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Studio Views">
-    <button class="tab active" data-view="alu" role="tab" aria-selected="true">4-Bit ALU Workbench</button>
-    <button class="tab" data-view="gates" role="tab" aria-selected="false">Gate Lab &amp; Truth Tables</button>
-    <button class="tab" data-view="netlist" role="tab" aria-selected="false">Netlist &amp; Verilog</button>
-    <button class="tab" data-view="challenges" role="tab" aria-selected="false">Hardware Challenges</button>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="cpu">CPU &amp; Assembler</button>
+    <button class="tab" data-view="alu">ALU Studio (Ripple vs CLA)</button>
+    <button class="tab" data-view="floor">Silicon Floorplan</button>
+    <button class="tab" data-view="timing">Timing &amp; Waveforms</button>
+    <button class="tab" data-view="fault">Fault Lab &amp; Formal Proof</button>
+    <button class="tab" data-view="export">EDA Export</button>
   </nav>
 
   <main class="container">
-    <!-- VIEW 1: 4-BIT ALU WORKBENCH -->
-    <section id="view-alu" class="view active">
+    <!-- CPU -->
+    <section id="view-cpu" class="view active">
       <div class="grid-2">
         <div class="card">
           <div class="card-head">
-            <h2>Operands &amp; Opcode</h2>
-            <span class="badge" id="aluFormula">Y = A + B + Cin</span>
+            <h2>TF-ASM Editor</h2>
+            <select id="demoSelect" aria-label="Load demo program"></select>
           </div>
+          <textarea id="asmSource" spellcheck="false" rows="16"></textarea>
+          <div class="inline-controls" style="margin-top:10px">
+            <button class="gold-btn" id="btnAssemble">Assemble</button>
+            <button class="ghost-btn" id="btnStep">Step</button>
+            <button class="ghost-btn" id="btnRun">Run</button>
+            <button class="ghost-btn" id="btnResetCpu">Reset</button>
+            <span class="badge" id="asmStatus">Ready</span>
+          </div>
+          <pre class="code-box short" id="asmErrors" hidden></pre>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>TF-8 Datapath</h2>
+            <span class="badge gold" id="cpuCycles">0 cycles</span>
+          </div>
+          <div class="reg-grid" id="regGrid"></div>
+          <div class="flags-row" id="cpuFlags"></div>
+          <div class="divider"></div>
+          <div class="bus-label"><span>Disassembly</span><span class="readout" id="pcReadout">PC=0</span></div>
+          <div class="disasm" id="disasmView"></div>
+          <div class="divider"></div>
+          <div class="bus-label"><span>64-Byte Data RAM</span><span class="muted">hex dump</span></div>
+          <pre class="ram-view" id="ramView"></pre>
+        </div>
+      </div>
+    </section>
 
-          <div class="bus-group">
-            <div class="bus-label">
-              <span>Operand A[3:0]</span>
-              <span class="readout" id="readoutA">0000 (0 / s:0)</span>
+    <!-- ALU -->
+    <section id="view-alu" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Operands &amp; Architecture</h2>
+            <div class="arch-toggle">
+              <button class="op-btn" id="archRipple" data-arch="ripple">Ripple-Carry</button>
+              <button class="op-btn active" id="archCla" data-arch="cla">Carry-Lookahead</button>
             </div>
-            <div class="bit-row" id="bitsA"></div>
           </div>
-
           <div class="bus-group">
-            <div class="bus-label">
-              <span>Operand B[3:0]</span>
-              <span class="readout" id="readoutB">0000 (0 / s:0)</span>
-            </div>
-            <div class="bit-row" id="bitsB"></div>
+            <div class="bus-label"><span>A[7:0]</span><span class="readout" id="readA">00</span></div>
+            <input type="range" id="sliderA" min="0" max="255" value="42" class="slider">
           </div>
-
+          <div class="bus-group">
+            <div class="bus-label"><span>B[7:0]</span><span class="readout" id="readB">00</span></div>
+            <input type="range" id="sliderB" min="0" max="255" value="17" class="slider">
+          </div>
           <div class="inline-controls">
             <button class="bit-btn cin-btn" id="btnCin">Cin: 0</button>
-            <button class="ghost-btn" id="btnRandom">Random Inputs</button>
-            <button class="ghost-btn" id="btnClear">Clear</button>
-          </div>
-
-          <div class="bus-label" style="margin-top:14px">
-            <span>Opcode OP[2:0]</span>
-            <span class="readout" id="opDesc">Adds two 4-bit numbers with carry-in</span>
+            <button class="ghost-btn" id="btnRandAlu">Random</button>
           </div>
           <div class="opcode-grid" id="opcodeGrid"></div>
+          <p class="muted" id="opDesc" style="margin-top:10px"></p>
         </div>
-
         <div class="card">
           <div class="card-head">
-            <h2>ALU Output &amp; D-Latch Accumulator</h2>
-            <span class="badge gold" id="evalBadge">346 NANDs evaluated</span>
+            <h2>ALU Result</h2>
+            <span class="badge gold" id="aluMeta">—</span>
           </div>
-
           <div class="output-panel">
-            <div class="out-bits" id="outBits"></div>
+            <div>
+              <span class="lbl">Y[7:0]</span>
+              <strong id="outY" style="font-size:28px;font-family:var(--mono);color:var(--gold-bright)">0x00</strong>
+            </div>
             <div class="out-numbers">
-              <div><span class="lbl">Unsigned</span><strong id="outUnsigned">0</strong></div>
-              <div><span class="lbl">Signed (2's)</span><strong id="outSigned">0</strong></div>
-              <div><span class="lbl">Hex</span><strong id="outHex">0x0</strong></div>
+              <div><span class="lbl">Unsigned</span><strong id="outU">0</strong></div>
+              <div><span class="lbl">Signed</span><strong id="outS">0</strong></div>
+              <div><span class="lbl">Binary</span><strong id="outBin" style="font-size:13px">00000000</strong></div>
             </div>
           </div>
-
-          <div class="flags-row" id="flagsRow"></div>
-
+          <div class="flags-row" id="aluFlags"></div>
           <div class="divider"></div>
-
-          <div class="acc-box">
-            <div class="bus-label">
-              <span>4-Bit D-Latch Accumulator (20 NANDs)</span>
-              <span class="readout" id="accReadout">0000 (0)</span>
-            </div>
-            <div class="acc-controls">
-              <div class="mini-bits" id="accBits"></div>
-              <div class="acc-actions">
-                <button class="gold-btn" id="btnClockPulse">Clock Pulse (Latch Y)</button>
-                <button class="ghost-btn" id="btnFeedA">Load ACC &rarr; A</button>
-                <button class="ghost-btn" id="btnResetAcc">Reset</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:16px">
-        <div class="card-head">
-          <h2>Live Pure-NAND Datapath Schematic</h2>
-          <span class="muted">Active signal paths glow in real time from primitive NAND wire states</span>
-        </div>
-        <div class="svg-wrap" id="aluSchematic"></div>
-      </div>
-    </section>
-
-    <!-- VIEW 2: GATE LAB -->
-    <section id="view-gates" class="view">
-      <div class="gate-selector" id="gateSelector"></div>
-      <div class="grid-2" style="margin-top:14px">
-        <div class="card">
-          <div class="card-head">
-            <h2 id="gateTitle">XOR Gate</h2>
-            <span class="badge gold" id="gateStats">4 NANDs &middot; Depth 3</span>
-          </div>
-          <p class="muted" id="gateExplain"></p>
-          <div class="gate-io">
-            <div>
-              <div class="lbl">Interactive Inputs</div>
-              <div class="bit-row" id="gateInputs"></div>
-            </div>
-            <div>
-              <div class="lbl">Computed Outputs</div>
-              <div class="bit-row" id="gateOutputs"></div>
-            </div>
-          </div>
-          <div class="divider"></div>
-          <div class="lbl" style="margin-bottom:8px">Live Primitive NAND Netlist Trace</div>
-          <div class="trace-list" id="gateTrace"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>Complete Truth Table</h2>
-            <span class="badge" id="ttCount">4 rows</span>
-          </div>
-          <div class="table-wrap">
-            <table id="truthTable"></table>
-          </div>
+          <div class="compare-strip" id="archCompare"></div>
         </div>
       </div>
     </section>
 
-    <!-- VIEW 3: NETLIST & VERILOG -->
-    <section id="view-netlist" class="view">
+    <!-- Floorplan -->
+    <section id="view-floor" class="view">
       <div class="card">
         <div class="card-head">
-          <h2>Netlist Compiler &amp; Structural Verilog Exporter</h2>
+          <h2>Silicon Die Floorplan &amp; Switching Heatmap</h2>
+          <button class="ghost-btn" id="btnHeatPulse">Pulse Random Vectors (×32)</button>
+        </div>
+        <p class="muted">Macro blocks sized by real NAND gate counts. Heat intensity tracks live 0↔1 toggles from ALU execution (α·C·V²·f switching power model).</p>
+        <div class="svg-wrap" id="floorplanSvg"></div>
+        <div class="meta-strip" id="powerMeta"></div>
+      </div>
+    </section>
+
+    <!-- Timing -->
+    <section id="view-timing" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Static Timing Analysis</h2><span class="badge gold" id="staBadge">—</span></div>
+          <div id="staTable"></div>
+          <div class="divider"></div>
+          <div class="bus-label"><span>Critical Path (CLA)</span></div>
+          <div class="trace-list" id="critPath"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Digital Logic Analyzer</h2><button class="ghost-btn" id="btnWaveRefresh">Capture from CPU</button></div>
+          <div class="svg-wrap" id="waveSvg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fault -->
+    <section id="view-fault" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Stuck-At Fault Injection</h2></div>
+          <div class="inline-controls">
+            <label class="muted">Gate ID <input type="number" id="faultGate" min="0" value="100" class="num"></label>
+            <select id="faultStuck"><option value="0">SA0</option><option value="1">SA1</option></select>
+            <button class="gold-btn" id="btnInjectFault">Inject &amp; Detect</button>
+          </div>
+          <pre class="code-box short" id="faultResult">No fault injected yet.</pre>
+          <div class="inline-controls">
+            <button class="ghost-btn" id="btnCoverage">Run ATPG Sample Sweep</button>
+            <span class="badge" id="covBadge">—</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Formal Equivalence Proof</h2></div>
+          <p class="muted">Proves Ripple-Carry NAND ALU ≡ Carry-Lookahead NAND ALU across randomized + corner + exhaustive MUL4 vectors.</p>
+          <button class="gold-btn" id="btnFormal">Run Formal Proof</button>
+          <pre class="code-box short" id="formalResult">Not run yet.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Export -->
+    <section id="view-export" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>Silicon Tape-Out &amp; EDA Export Suite</h2>
           <div class="export-bar">
-            <select id="exportCircuitSelect" aria-label="Select circuit to export"></select>
-            <select id="exportFormatSelect" aria-label="Select export format">
+            <select id="exportArch"><option value="cla">CLA ALU</option><option value="ripple">Ripple ALU</option></select>
+            <select id="exportFmt">
               <option value="verilog">Structural Verilog (.v)</option>
-              <option value="json">TapeOut Gate Graph (.json)</option>
+              <option value="tb">Self-Checking Testbench (_tb.v)</option>
+              <option value="blif">BLIF (.blif)</option>
+              <option value="json">Gate Graph JSON</option>
+              <option value="manifest">TapeOut Manifest</option>
+              <option value="vcd">VCD Waveform (.vcd)</option>
             </select>
-            <button class="ghost-btn" id="btnCopyExport">Copy</button>
-            <button class="gold-btn" id="btnDownloadExport">Download</button>
+            <button class="ghost-btn" id="btnCopyEx">Copy</button>
+            <button class="gold-btn" id="btnDlEx">Download</button>
           </div>
         </div>
         <div class="meta-strip" id="exportMeta"></div>
         <pre class="code-box" id="exportPreview"></pre>
       </div>
     </section>
-
-    <!-- VIEW 4: HARDWARE CHALLENGES -->
-    <section id="view-challenges" class="view">
-      <div class="card">
-        <div class="card-head">
-          <h2>Pure-NAND Hardware Challenges</h2>
-          <span class="badge gold" id="challengeProgress">0 / 5 Solved</span>
-        </div>
-        <p class="muted">Configure the real 346-NAND ALU on the Workbench (or use the quick controls below) to satisfy each hardware condition. Verified strictly against primitive NAND evaluations.</p>
-        <div class="challenge-list" id="challengeList"></div>
-      </div>
-    </section>
   </main>
 
   <footer class="footer">
     <span>Built for <strong>TapeOut</strong> &amp; <strong>TapeGit</strong> by Sazid (<code>@sazidonx</code>)</span>
-    <span>100% Zero-Dependency &middot; Pure NAND + D-Latch Engine &middot; MIT License</span>
+    <span>100% Zero-Dependency · Pure NAND + D-Latch · MIT License</span>
   </footer>
 
   <script src="src/nand-core.js"></script>
   <script src="src/opcodes.js"></script>
   <script src="src/netlist.js"></script>
+  <script src="src/timing.js"></script>
+  <script src="src/fault.js"></script>
+  <script src="src/cpu.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

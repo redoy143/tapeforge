@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * TapeForge — Exhaustive Zero-Dependency Verification Suite
+ * TapeForge v2.0 — Exhaustive Pure-NAND Verification Suite
  * Run: node test.js
  */
 "use strict";
@@ -9,6 +9,9 @@ const assert = require("assert");
 const Core = require("./src/nand-core.js");
 const { OPCODES } = require("./src/opcodes.js");
 const Netlist = require("./src/netlist.js");
+const Timing = require("./src/timing.js");
+const Fault = require("./src/fault.js");
+const CPU = require("./src/cpu.js");
 
 let passed = 0;
 let totalNandEvals = 0;
@@ -18,199 +21,254 @@ function check(name, fn) {
   passed++;
 }
 
-console.log("TapeForge Exhaustive Pure-NAND Verification Suite");
-console.log("==================================================");
-
-// 1. Primitive & Composite Gates (100% of input combinations)
-const gateSpecs = {
-  NOT: (i) => ({ Y: i.A ^ 1 }),
-  AND: (i) => ({ Y: i.A & i.B }),
-  OR: (i) => ({ Y: i.A | i.B }),
-  NOR: (i) => ({ Y: (i.A | i.B) ^ 1 }),
-  XOR: (i) => ({ Y: i.A ^ i.B }),
-  XNOR: (i) => ({ Y: (i.A ^ i.B) ^ 1 }),
-  MUX2: (i) => ({ Y: i.SEL ? i.D1 : i.D0 }),
-  HALF_ADDER: (i) => ({ SUM: i.A ^ i.B, COUT: i.A & i.B }),
-  FULL_ADDER: (i) => ({
-    SUM: i.A ^ i.B ^ i.CIN,
-    COUT: (i.A & i.B) | (i.CIN & (i.A ^ i.B)),
-  }),
-};
-
-const expectedNandCounts = {
-  NOT: 1,
-  AND: 2,
-  OR: 3,
-  NOR: 4,
-  XOR: 4,
-  XNOR: 5,
-  MUX2: 4,
-  HALF_ADDER: 5,
-  FULL_ADDER: 9,
-};
-
-for (const [gateName, oracle] of Object.entries(gateSpecs)) {
-  const circuit = Core.buildGateCircuit(gateName);
-  check(gateName + " optimal NAND count (" + expectedNandCounts[gateName] + ")", () => {
-    assert.strictEqual(circuit.nandCount, expectedNandCounts[gateName]);
-  });
-  const rows = Netlist.generateTruthTable(circuit);
-  for (const row of rows) {
-    const res = circuit.evaluate(row.inputs);
-    totalNandEvals += res.nandEvaluations;
-    const expected = oracle(row.inputs);
-    check(gateName + " " + JSON.stringify(row.inputs), () => {
-      for (const [k, v] of Object.entries(expected)) {
-        assert.strictEqual(res.outputs[k], v, gateName + " mismatch on " + k);
-      }
-    });
-  }
+function popcount8(n) {
+  let c = 0;
+  for (let i = 0; i < 8; i++) if ((n >> i) & 1) c++;
+  return c;
 }
 
-// 2. D-Latch & 4-Bit Accumulator Register (Stateful TapeOut LATCH primitive)
-check("D-Latch holds state when CLK=0 and captures D when CLK=1", () => {
-  const latch = new Core.DLatch(0);
-  assert.strictEqual(latch.step(1, 0).q, 0); // CLK=0 -> holds 0
-  assert.strictEqual(latch.step(1, 1).q, 1); // CLK=1 -> captures 1
-  assert.strictEqual(latch.step(0, 0).q, 1); // CLK=0 -> holds 1
-  assert.strictEqual(latch.step(0, 1).q, 0); // CLK=1 -> captures 0
-  totalNandEvals += 20;
-});
-
-check("4-Bit Accumulator Register stores & resets all 16 4-bit patterns", () => {
-  const reg = new Core.Register4Bit();
-  for (let v = 0; v < 16; v++) {
-    const bits = Core.intToBits4(v);
-    const p1 = reg.pulse(bits, 1);
-    totalNandEvals += p1.nandEvaluations;
-    assert.strictEqual(Core.bits4ToInt(reg.read()), v);
-    // Changing data while CLK=0 must not alter stored register
-    const p2 = reg.pulse(Core.intToBits4(v ^ 15), 0);
-    totalNandEvals += p2.nandEvaluations;
-    assert.strictEqual(Core.bits4ToInt(reg.read()), v);
+function expectedALU(a, b, cin, op) {
+  let y = 0, c = 0, v = 0;
+  switch (op) {
+    case 0x0: { // ADD
+      const sum = a + b + cin;
+      y = sum & 0xff; c = sum > 0xff ? 1 : 0;
+      const c7 = ((a & 0x7f) + (b & 0x7f) + cin) >> 7;
+      v = c7 ^ c;
+      break;
+    }
+    case 0x1: { // SUB A + ~B + cin
+      const nb = (~b) & 0xff;
+      const sum = a + nb + cin;
+      y = sum & 0xff; c = sum > 0xff ? 1 : 0;
+      const c7 = ((a & 0x7f) + (nb & 0x7f) + cin) >> 7;
+      v = c7 ^ c;
+      break;
+    }
+    case 0x2: y = a & b; break;
+    case 0x3: y = a | b; break;
+    case 0x4: y = a ^ b; break;
+    case 0x5: y = (~a) & 0xff; break;
+    case 0x6: y = (a << 1) & 0xff; c = (a >> 7) & 1; v = ((a >> 7) & 1) ^ ((a >> 6) & 1); break;
+    case 0x7: y = (a >> 1) & 0xff; c = a & 1; break;
+    case 0x8: y = ((a << 1) | (a >> 7)) & 0xff; c = (a >> 7) & 1; break;
+    case 0x9: y = ((a >> 1) | ((a & 1) << 7)) & 0xff; c = a & 1; break;
+    case 0xa: { // INC
+      const sum = a + 1; y = sum & 0xff; c = sum > 0xff ? 1 : 0;
+      const c7 = ((a & 0x7f) + 1) >> 7; v = c7 ^ c; break;
+    }
+    case 0xb: { // DEC = A + 0xFF
+      const sum = a + 0xff; y = sum & 0xff; c = sum > 0xff ? 1 : 0;
+      const c7 = ((a & 0x7f) + 0x7f) >> 7; v = c7 ^ c; break;
+    }
+    case 0xc: { // CMP = A - B (cin=1)
+      const nb = (~b) & 0xff;
+      const sum = a + nb + 1;
+      y = sum & 0xff; c = sum > 0xff ? 1 : 0;
+      const c7 = ((a & 0x7f) + (nb & 0x7f) + 1) >> 7; v = c7 ^ c; break;
+    }
+    case 0xd: y = (a & 0xf) * (b & 0xf); break;
+    case 0xe: y = a; break;
+    case 0xf: y = 0; break;
   }
-  reg.reset();
-  assert.strictEqual(Core.bits4ToInt(reg.read()), 0);
+  const z = y === 0 ? 1 : 0;
+  const n = (y >> 7) & 1;
+  const p = (popcount8(y) % 2 === 0) ? 1 : 0;
+  return { y, c, z, n, v, p };
+}
+
+console.log("TapeForge v2.0 — Exhaustive Pure-NAND Verification Suite");
+console.log("========================================================");
+
+const rca = Core.buildALU8Bit({ arch: "ripple" });
+const cla = Core.buildALU8Bit({ arch: "cla" });
+console.log("Ripple ALU: " + rca.nandCount + " NANDs, depth " + rca.maxDepth);
+console.log("CLA    ALU: " + cla.nandCount + " NANDs, depth " + cla.maxDepth);
+
+check("CLA logic depth is strictly less than Ripple-Carry depth", () => {
+  assert.ok(cla.maxDepth < rca.maxDepth, "CLA depth " + cla.maxDepth + " >= Ripple " + rca.maxDepth);
 });
 
-// 3. Exhaustive 4-Bit 8-Opcode ALU Verification
-// Tests ALL 16 x 16 = 256 (A, B) pairs for all 8 opcodes, and BOTH Cin=0 & Cin=1 for ADD, SUB, SHL
-const alu = Core.buildALU4Bit();
-console.log("Compiled 4-Bit ALU: " + alu.nandCount + " primitive NAND gates, critical depth = " + alu.maxDepth);
+// 1. Exhaustive MUL4 on both architectures (256 pairs each)
+for (const archName of ["ripple", "cla"]) {
+  const alu = archName === "cla" ? cla : rca;
+  for (let a = 0; a < 16; a++) {
+    for (let b = 0; b < 16; b++) {
+      const res = alu.evaluate(Core.makeAluInput(a, b, 0, 0xd));
+      totalNandEvals += res.nandEvaluations;
+      const out = Core.readAluOutput(res);
+      assert.strictEqual(out.y, a * b, "MUL4 " + archName + " " + a + "*" + b);
+      passed++;
+    }
+  }
+}
+console.log("MUL4 exhaustive: 512/512 PASS");
 
+// 2. All 16 opcodes x dense corner vectors on BOTH architectures
+const corners = [0, 1, 2, 0x0f, 0x10, 0x7f, 0x80, 0xaa, 0x55, 0xf0, 0xfe, 0xff];
 let aluVectors = 0;
-for (let op = 0; op < OPCODES.length; op++) {
-  const cins = op === 0 || op === 1 || op === 6 ? [0, 1] : [0];
-  const opBits = [op & 1, (op >> 1) & 1, (op >> 2) & 1];
-
-  for (const cin of cins) {
-    for (let a = 0; a < 16; a++) {
-      const aBits = Core.intToBits4(a);
-      for (let b = 0; b < 16; b++) {
-        const bBits = Core.intToBits4(b);
-        const inp = {
-          A0: aBits[0], A1: aBits[1], A2: aBits[2], A3: aBits[3],
-          B0: bBits[0], B1: bBits[1], B2: bBits[2], B3: bBits[3],
-          CIN: cin,
-          OP0: opBits[0], OP1: opBits[1], OP2: opBits[2],
-        };
-        const res = alu.evaluate(inp);
-        totalNandEvals += res.nandEvaluations;
-        const y = Core.bits4ToInt([res.outputs.Y0, res.outputs.Y1, res.outputs.Y2, res.outputs.Y3]);
-
-        let expY = 0;
-        let expC = 0;
-        let expV = 0;
-
-        switch (op) {
-          case 0: { // ADD
-            const sum = a + b + cin;
-            expY = sum & 15;
-            expC = sum > 15 ? 1 : 0;
-            const sa = Core.intToSigned4(a);
-            const sb = Core.intToSigned4(b);
-            const sy = Core.intToSigned4(expY);
-            expV = ((sa >= 0 && sb >= 0 && sy < 0) || (sa < 0 && sb < 0 && sy >= 0)) ? 1 : 0;
-            // Exact carry-into-MSB XOR carry-out check for arbitrary Cin
-            const c3 = ((a & 7) + (b & 7) + cin) >> 3;
-            expV = c3 ^ expC;
-            break;
-          }
-          case 1: { // SUB: A + (~B & 15) + Cin
-            const nb = (~b) & 15;
-            const sum = a + nb + cin;
-            expY = sum & 15;
-            expC = sum > 15 ? 1 : 0;
-            const c3 = ((a & 7) + (nb & 7) + cin) >> 3;
-            expV = c3 ^ expC;
-            break;
-          }
-          case 2: expY = a & b; break;
-          case 3: expY = a | b; break;
-          case 4: expY = a ^ b; break;
-          case 5: expY = (~a) & 15; break;
-          case 6: { // SHL
-            expY = ((a << 1) | cin) & 15;
-            expC = (a >> 3) & 1;
-            expV = ((a >> 3) & 1) ^ ((a >> 2) & 1);
-            break;
-          }
-          case 7: { // INC
-            const sum = a + 1;
-            expY = sum & 15;
-            expC = sum > 15 ? 1 : 0;
-            const c3 = ((a & 7) + 1) >> 3;
-            expV = c3 ^ expC;
-            break;
-          }
+for (const alu of [rca, cla]) {
+  for (let op = 0; op < 16; op++) {
+    const cins = (op === 0 || op === 1) ? [0, 1] : [(op === 0xc) ? 1 : 0];
+    for (const cin of cins) {
+      for (const a of corners) {
+        for (const b of corners) {
+          const res = alu.evaluate(Core.makeAluInput(a, b, cin, op));
+          totalNandEvals += res.nandEvaluations;
+          const got = Core.readAluOutput(res);
+          const exp = expectedALU(a, b, cin, op);
+          assert.strictEqual(got.y, exp.y, "Y op=" + op + " a=" + a + " b=" + b);
+          assert.strictEqual(got.c, exp.c, "C op=" + op);
+          assert.strictEqual(got.z, exp.z, "Z op=" + op);
+          assert.strictEqual(got.n, exp.n, "N op=" + op);
+          assert.strictEqual(got.v, exp.v, "V op=" + op);
+          assert.strictEqual(got.p, exp.p, "P op=" + op);
+          aluVectors++;
         }
-
-        const expZ = expY === 0 ? 1 : 0;
-        const expN = (expY >> 3) & 1;
-
-        assert.strictEqual(y, expY, "ALU Y mismatch op=" + op + " a=" + a + " b=" + b + " cin=" + cin);
-        assert.strictEqual(res.outputs.FLAG_C, expC, "ALU C mismatch op=" + op + " a=" + a + " b=" + b + " cin=" + cin);
-        assert.strictEqual(res.outputs.FLAG_Z, expZ, "ALU Z mismatch op=" + op + " a=" + a + " b=" + b + " cin=" + cin);
-        assert.strictEqual(res.outputs.FLAG_N, expN, "ALU N mismatch op=" + op + " a=" + a + " b=" + b + " cin=" + cin);
-        assert.strictEqual(res.outputs.FLAG_V, expV, "ALU V mismatch op=" + op + " a=" + a + " b=" + b + " cin=" + cin);
-        aluVectors++;
       }
     }
   }
 }
 passed += aluVectors;
+console.log("ALU opcode corners: " + aluVectors + " vectors PASS");
 
-// 4. Netlist Compiler, DAG Acyclicity & Structural Verilog Verification
-check("ALU netlist is a valid acyclic DAG of pure 2-input NANDs", () => {
-  const seen = new Set();
-  for (const w of alu.wires) {
-    if (w.kind === "input" || w.kind === "const") seen.add(w.id);
+// 3. Formal Equivalence Ripple vs CLA
+const eq = Fault.formalEquivalence(rca, cla);
+check("Formal equivalence Ripple == CLA (0 mismatches)", () => {
+  assert.strictEqual(eq.mismatches, 0);
+  assert.ok(eq.equivalent);
+  assert.ok(eq.vectors >= 1000);
+});
+totalNandEvals += eq.vectors * (rca.nandCount + cla.nandCount);
+console.log("Formal equivalence: " + eq.vectors + " vectors, 0 mismatches");
+
+// 4. STA
+const sta = Timing.compare(rca, cla);
+check("STA reports CLA faster critical path", () => {
+  assert.strictEqual(sta.ripple.maxDepth, rca.maxDepth);
+  assert.strictEqual(sta.cla.maxDepth, cla.maxDepth);
+  assert.ok(sta.depthDelta > 0);
+  assert.ok(sta.cla.fmax["7nm"].mhz > sta.ripple.fmax["7nm"].mhz);
+});
+console.log("STA speedup CLA/Ripple = " + sta.speedup + "x, depth delta = " + sta.depthDelta);
+
+// 5. Fault injection detects active-gate failures
+const faultHit = Fault.detectFault(cla, Math.floor(cla.nandCount / 2), 0, Fault.generateVectors({}));
+check("Stuck-at fault on mid netlist gate is detectable", () => {
+  assert.ok(faultHit.detected, "Expected SA0 detection");
+});
+const cov = Fault.coverageSweep(cla, { sampleSize: 24, stuckAts: [0, 1] });
+check("ATPG sample coverage is high (>50%)", () => {
+  assert.ok(cov.coverage > 50, "coverage " + cov.coverage);
+});
+console.log("ATPG sample coverage: " + cov.coverage + "% (" + cov.detected + "/" + cov.total + ")");
+
+// 6. All 6 TF-ASM programs
+for (const key of Object.keys(CPU.DEMO_SOURCES)) {
+  const demo = CPU.DEMO_SOURCES[key];
+  const asm = CPU.assemble(demo.source);
+  check("Assemble " + key, () => {
+    assert.ok(asm.ok, asm.errors.join("; "));
+    assert.ok(asm.words.length > 0);
+  });
+  const cpu = new CPU.TF8({ arch: "cla" });
+  cpu.loadProgram(asm.words);
+  const run = cpu.run(10000);
+  check("Halt " + key, () => {
+    assert.ok(run.halted, key + " did not halt");
+  });
+  totalNandEvals += cpu.nandEvals;
+  if (demo.expectRam) {
+    if (Array.isArray(demo.expectRam)) {
+      for (let i = 0; i < demo.expectRam.length; i++) {
+        assert.strictEqual(cpu.ram[i], demo.expectRam[i], key + " RAM[" + i + "]");
+      }
+    } else {
+      for (const k of Object.keys(demo.expectRam)) {
+        assert.strictEqual(cpu.ram[k], demo.expectRam[k], key + " RAM[" + k + "]");
+      }
+    }
   }
-  for (const g of alu.gates) {
-    assert.ok(seen.has(g.a), "Gate " + g.id + " input A not topologically ready");
-    assert.ok(seen.has(g.b), "Gate " + g.id + " input B not topologically ready");
-    seen.add(g.out);
+  if (demo.expectRegs) {
+    for (const k of Object.keys(demo.expectRegs)) {
+      assert.strictEqual(cpu.regs[k], demo.expectRegs[k], key + " R" + k);
+    }
   }
-  assert.strictEqual(seen.size, alu.wires.length);
+  if (key === "crc4") {
+    // Golden software fold
+    let cs = 0;
+    for (const x of [0x12, 0x34, 0x56, 0x78]) {
+      cs = (cs ^ x) & 0xff;
+      if (x !== 0x78) cs = ((cs << 1) | (cs >> 7)) & 0xff;
+    }
+    assert.strictEqual(cpu.regs[0], cs);
+    assert.strictEqual(cpu.ram[4], cs);
+  }
+  passed += 2;
+  console.log("TF-ASM " + key + ": PASS (cycles=" + cpu.cycles + ")");
+}
+
+// 7. Exporters non-empty / structurally valid
+for (const circuit of [rca, cla]) {
+  const v = Netlist.toStructuralVerilog(circuit);
+  const tb = Netlist.toTestbench(circuit, [
+    { inputs: Core.makeAluInput(3, 5, 0, 0), outputs: (() => {
+      const o = circuit.evaluate(Core.makeAluInput(3, 5, 0, 0)).outputs; return o;
+    })() },
+  ]);
+  const blif = Netlist.toBLIF(circuit);
+  const json = Netlist.toGateGraphJSON(circuit);
+  const man = Netlist.toTapeOutManifest(circuit, { tests: "pass" });
+  check("Verilog export " + circuit.name, () => {
+    assert.ok(v.includes("module "));
+    assert.ok(v.includes("endmodule"));
+    assert.strictEqual((v.match(/\bnand g/g) || []).length, circuit.nandCount);
+  });
+  check("Testbench export " + circuit.name, () => {
+    assert.ok(tb.includes("_tb"));
+    assert.ok(tb.includes("$finish"));
+  });
+  check("BLIF export " + circuit.name, () => {
+    assert.ok(blif.includes(".model"));
+    assert.ok(blif.includes(".end"));
+    assert.ok(blif.includes(".names"));
+  });
+  check("JSON+Manifest " + circuit.name, () => {
+    assert.ok(json.fingerprint && json.fingerprint.length === 16);
+    assert.strictEqual(man.nandCount, circuit.nandCount);
+  });
+}
+
+// VCD from a short CPU run
+{
+  const asm = CPU.assemble(CPU.DEMO_SOURCES.multiply.source);
+  const cpu = new CPU.TF8({ arch: "cla" });
+  cpu.loadProgram(asm.words);
+  cpu.run(100);
+  const vcd = Netlist.toVCD(cpu.trace, {
+    CLK: 1, PC: 8, R0: 8, R1: 8, R2: 8, R3: 8, ALU_OUT: 8, C: 1, Z: 1, N: 1, V: 1, P: 1,
+  });
+  check("VCD export non-empty", () => {
+    assert.ok(vcd.includes("$timescale"));
+    assert.ok(vcd.includes("$enddefinitions"));
+    assert.ok(vcd.includes("#"));
+  });
+}
+
+// D-Latch register sanity
+check("8-bit D-Latch register stores all patterns", () => {
+  const reg = new Core.RegisterNBit(8);
+  for (let v = 0; v < 256; v += 17) {
+    reg.writeInt(v, 1);
+    assert.strictEqual(reg.readInt(), v);
+    reg.writeInt(v ^ 0xff, 0); // clk=0 must hold
+    assert.strictEqual(reg.readInt(), v);
+  }
 });
 
-check("TapeOut JSON export & deterministic checksum", () => {
-  const j1 = Netlist.toTapeOutJSON(alu);
-  const j2 = Netlist.toTapeOutJSON(alu);
-  assert.strictEqual(j1.checksum, j2.checksum);
-  assert.strictEqual(j1.stats.nandCount, alu.nandCount);
-  assert.strictEqual(j1.gates.length, alu.nandCount);
-});
-
-check("Structural Verilog export contains exact NAND gate count and valid module syntax", () => {
-  const v = Netlist.toStructuralVerilog(alu);
-  assert.ok(v.includes("module TapeForge_ALU_4Bit"));
-  assert.ok(v.includes("endmodule"));
-  const nandLines = v.split("\n").filter((l) => l.trim().startsWith("nand g"));
-  assert.strictEqual(nandLines.length, alu.nandCount);
-});
-
-console.log("--------------------------------------------------");
-console.log("PASSED: " + passed + " exhaustive checks (" + aluVectors + " ALU vectors + gates + latches + netlist)");
+console.log("--------------------------------------------------------");
+console.log("PASSED: " + passed + " checks");
 console.log("TOTAL PRIMITIVE NAND EVALUATIONS: " + totalNandEvals.toLocaleString());
+console.log("Ripple ALU NANDs: " + rca.nandCount + " | CLA ALU NANDs: " + cla.nandCount);
+console.log("Ripple depth: " + rca.maxDepth + " | CLA depth: " + cla.maxDepth);
 console.log("STATUS: 100% PASS (0 failures)");

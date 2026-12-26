@@ -1,55 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300">
-  <rect width="880" height="300" rx="14" fill="#0b0c10"/>
-  <rect x="8" y="8" width="864" height="284" rx="10" fill="none" stroke="#252936" stroke-width="1.5"/>
-  <text x="440" y="38" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="16" font-weight="bold">TAPEFORGE — PURE NAND + D-LATCH HARDWARE STACK</text>
-  <text x="440" y="56" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="11">346 Primitive 2-Input NAND Gates (ALU) + 20 NANDs (4-Bit D-Latch Accumulator) · Zero External Dependencies</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340">
+  <rect width="960" height="340" rx="14" fill="#08090d"/>
+  <rect x="8" y="8" width="944" height="324" rx="10" fill="none" stroke="#262b3a"/>
+  <text x="480" y="36" text-anchor="middle" fill="#f4c868" font-family="ui-monospace,monospace" font-size="15" font-weight="bold">TAPEFORGE v2.0 — PURE-NAND 8-BIT MICROPROCESSOR (TF-8) &amp; SILICON EDA</text>
+  <text x="480" y="56" text-anchor="middle" fill="#8b93a7" font-family="ui-monospace,monospace" font-size="11">Dual ALU (Ripple 913N/d50 vs CLA 955N/d46) · MUL4 Array Multiplier · TF-ASM · STA · ATPG · Formal Proof · EDA Export</text>
 
-  <!-- Layer 1: Primitive -->
-  <rect x="30" y="82" width="165" height="176" rx="10" fill="#12141b" stroke="#d9a74a" stroke-width="1.5"/>
-  <text x="112" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">LAYER 1 · PRIMITIVE</text>
-  <rect x="46" y="124" width="133" height="52" rx="7" fill="rgba(217,167,74,0.14)" stroke="#d9a74a"/>
-  <text x="112" y="147" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">NAND2(a, b)</text>
-  <text x="112" y="165" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">1 Transistor Unit</text>
-  <rect x="46" y="190" width="133" height="52" rx="7" fill="rgba(52,211,153,0.1)" stroke="#34d399"/>
-  <text x="112" y="213" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">D-LATCH</text>
-  <text x="112" y="231" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">5-NAND Memory Cell</text>
+  <rect x="24" y="78" width="170" height="230" rx="10" fill="#10131a" stroke="#e5b84b"/>
+  <text x="109" y="104" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="12" font-weight="bold">LAYER 1</text>
+  <text x="109" y="122" text-anchor="middle" fill="#38d9c0" font-family="monospace" font-size="11">PRIMITIVE</text>
+  <text x="109" y="158" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="12">NAND2(a,b)</text>
+  <text x="109" y="184" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="12">D-LATCH×5N</text>
+  <text x="109" y="220" text-anchor="middle" fill="#8b93a7" font-family="monospace" font-size="10">Zero JS shortcuts</text>
+  <text x="109" y="240" text-anchor="middle" fill="#8b93a7" font-family="monospace" font-size="10">in gate engine</text>
+  <text x="109" y="270" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="10">TapeOut Transistor</text>
 
-  <!-- Arrow 1->2 -->
-  <line x1="195" y1="170" x2="230" y2="170" stroke="#d9a74a" stroke-width="2"/>
-  <polygon points="230,165 240,170 230,175" fill="#d9a74a"/>
+  <line x1="194" y1="193" x2="224" y2="193" stroke="#e5b84b" stroke-width="2"/>
+  <polygon points="224,188 234,193 224,198" fill="#e5b84b"/>
 
-  <!-- Layer 2: Gates & Blocks -->
-  <rect x="242" y="82" width="188" height="176" rx="10" fill="#12141b" stroke="#2d3345" stroke-width="1.5"/>
-  <text x="336" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">LAYER 2 · BUILDING BLOCKS</text>
-  <text x="336" y="136" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">NOT (1) · AND (2) · OR (3)</text>
-  <text x="336" y="158" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">NOR (4) · XOR (4) · MUX2 (4)</text>
-  <text x="336" y="180" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Half Adder (5 NANDs)</text>
-  <text x="336" y="202" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Full Adder (9 NANDs)</text>
-  <text x="336" y="232" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="10">4-Bit Ripple Adder (36 NANDs)</text>
+  <rect x="236" y="78" width="200" height="230" rx="10" fill="#10131a" stroke="#262b3a"/>
+  <text x="336" y="104" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="12" font-weight="bold">LAYER 2</text>
+  <text x="336" y="122" text-anchor="middle" fill="#38d9c0" font-family="monospace" font-size="11">DATAPATH UNITS</text>
+  <text x="336" y="152" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">RCA8 vs CLA8</text>
+  <text x="336" y="172" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">Logic · Shifter</text>
+  <text x="336" y="192" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">MUL4 CSA Array</text>
+  <text x="336" y="212" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">Flags C Z N V P</text>
+  <text x="336" y="248" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="10">16 opcodes</text>
+  <text x="336" y="268" text-anchor="middle" fill="#8b93a7" font-family="monospace" font-size="10">16:1 NAND MUX</text>
 
-  <!-- Arrow 2->3 -->
-  <line x1="430" y1="170" x2="465" y2="170" stroke="#d9a74a" stroke-width="2"/>
-  <polygon points="465,165 475,170 465,175" fill="#d9a74a"/>
+  <line x1="436" y1="193" x2="466" y2="193" stroke="#e5b84b" stroke-width="2"/>
+  <polygon points="466,188 476,193 466,198" fill="#e5b84b"/>
 
-  <!-- Layer 3: 4-Bit ALU -->
-  <rect x="477" y="82" width="188" height="176" rx="10" fill="#12141b" stroke="#d9a74a" stroke-width="1.5"/>
-  <text x="571" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">LAYER 3 · 4-BIT ALU</text>
-  <text x="571" y="134" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">8 Forkable Opcodes:</text>
-  <text x="571" y="156" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">ADD · SUB · AND · OR</text>
-  <text x="571" y="176" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">XOR · NOT · SHL · INC</text>
-  <text x="571" y="204" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="11">Flags: C · Z · N · V</text>
-  <text x="571" y="232" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">8:1 NAND MUX + Accumulator</text>
+  <rect x="478" y="78" width="210" height="230" rx="10" fill="#10131a" stroke="#e5b84b"/>
+  <text x="583" y="104" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="12" font-weight="bold">LAYER 3</text>
+  <text x="583" y="122" text-anchor="middle" fill="#38d9c0" font-family="monospace" font-size="11">TF-8 CPU</text>
+  <text x="583" y="152" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">R0–R3 · PC · Flags</text>
+  <text x="583" y="172" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">64B Data RAM</text>
+  <text x="583" y="192" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">TF-ASM Assembler</text>
+  <text x="583" y="212" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">6 Demo Programs</text>
+  <text x="583" y="248" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="10">Cycle-accurate</text>
+  <text x="583" y="268" text-anchor="middle" fill="#8b93a7" font-family="monospace" font-size="10">Step / Run / BP</text>
 
-  <!-- Arrow 3->4 -->
-  <line x1="665" y1="170" x2="700" y2="170" stroke="#d9a74a" stroke-width="2"/>
-  <polygon points="700,165 710,170 700,175" fill="#d9a74a"/>
+  <line x1="688" y1="193" x2="718" y2="193" stroke="#e5b84b" stroke-width="2"/>
+  <polygon points="718,188 728,193 718,198" fill="#e5b84b"/>
 
-  <!-- Layer 4: Outputs -->
-  <rect x="712" y="82" width="138" height="176" rx="10" fill="#12141b" stroke="#2d3345" stroke-width="1.5"/>
-  <text x="781" y="108" text-anchor="middle" fill="#f4c868" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">OUTPUTS</text>
-  <text x="781" y="140" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Live Studio UI</text>
-  <text x="781" y="166" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Verilog (.v)</text>
-  <text x="781" y="192" text-anchor="middle" fill="#e8eaef" font-family="ui-monospace, monospace" font-size="11">Gate Graph JSON</text>
-  <text x="781" y="218" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="11">2,872 Tests</text>
-  <text x="781" y="238" text-anchor="middle" fill="#8f96a8" font-family="ui-monospace, monospace" font-size="10">100% Verified</text>
+  <rect x="730" y="78" width="206" height="230" rx="10" fill="#10131a" stroke="#262b3a"/>
+  <text x="833" y="104" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="12" font-weight="bold">LAYER 4</text>
+  <text x="833" y="122" text-anchor="middle" fill="#38d9c0" font-family="monospace" font-size="11">SILICON EDA</text>
+  <text x="833" y="152" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">STA · f_max</text>
+  <text x="833" y="172" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">Floorplan Heat</text>
+  <text x="833" y="192" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">ATPG Fault Lab</text>
+  <text x="833" y="212" text-anchor="middle" fill="#e8eaef" font-family="monospace" font-size="11">Formal Proof</text>
+  <text x="833" y="248" text-anchor="middle" fill="#f4c868" font-family="monospace" font-size="10">.v · BLIF · VCD</text>
+  <text x="833" y="268" text-anchor="middle" fill="#8b93a7" font-family="monospace" font-size="10">JSON Manifest</text>
 </svg>

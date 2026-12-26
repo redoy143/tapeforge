@@ -1,8 +1,5 @@
 /**
- * TapeForge — Forkable ALU Opcode Registry
- *
- * Developers forking TapeForge on TapeGit can customize or extend ALU operations here.
- * Every opcode runs strictly through the primitive NAND NetlistBuilder.
+ * TapeForge v2.0 — 16-Opcode 8-Bit Hardware ALU Registry
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -14,83 +11,30 @@
   "use strict";
 
   const OPCODES = [
-    {
-      code: 0,
-      bits: "000",
-      mnemonic: "ADD",
-      name: "4-Bit Ripple Add",
-      formula: "Y = A + B + Cin",
-      defaultCin: 0,
-      description: "Adds two 4-bit numbers with carry-in using four chained 9-NAND Full Adders.",
-    },
-    {
-      code: 1,
-      bits: "001",
-      mnemonic: "SUB",
-      name: "Two's-Complement Subtract",
-      formula: "Y = A + ~B + Cin (Cin=1 => A - B)",
-      defaultCin: 1,
-      description: "Inverts B via 4 NAND inverters and adds with Cin=1 for exact two's-complement subtraction.",
-    },
-    {
-      code: 2,
-      bits: "010",
-      mnemonic: "AND",
-      name: "Bitwise AND",
-      formula: "Y = A & B",
-      defaultCin: 0,
-      description: "Four parallel 2-NAND AND gates across bits 0..3.",
-    },
-    {
-      code: 3,
-      bits: "011",
-      mnemonic: "OR",
-      name: "Bitwise OR",
-      formula: "Y = A | B",
-      defaultCin: 0,
-      description: "Four parallel 3-NAND OR gates (De Morgan NAND of inverted inputs).",
-    },
-    {
-      code: 4,
-      bits: "100",
-      mnemonic: "XOR",
-      name: "Bitwise XOR",
-      formula: "Y = A ^ B",
-      defaultCin: 0,
-      description: "Four optimal 4-NAND XOR blocks.",
-    },
-    {
-      code: 5,
-      bits: "101",
-      mnemonic: "NOT",
-      name: "Bitwise Invert A",
-      formula: "Y = ~A",
-      defaultCin: 0,
-      description: "Four 1-NAND inverters flipping every bit of operand A.",
-    },
-    {
-      code: 6,
-      bits: "110",
-      mnemonic: "SHL",
-      name: "Shift Left Through Carry",
-      formula: "Y = {A[2:0], Cin}, C = A[3]",
-      defaultCin: 0,
-      description: "Shifts A left by 1 bit, shifting Cin into bit 0 and A[3] out to Flag C.",
-    },
-    {
-      code: 7,
-      bits: "111",
-      mnemonic: "INC",
-      name: "Increment A",
-      formula: "Y = A + 1",
-      defaultCin: 0,
-      description: "Dedicated 4-bit incrementer adding constant 1 to A via pure NAND full adders.",
-    },
+    { code: 0x0, bits: "0000", mnemonic: "ADD",    cat: "ARITH", formula: "Y = A + B + Cin",           defaultCin: 0, desc: "8-bit addition via Ripple-Carry or Carry-Lookahead NAND core." },
+    { code: 0x1, bits: "0001", mnemonic: "SUB",    cat: "ARITH", formula: "Y = A + ~B + Cin (Cin=1)",  defaultCin: 1, desc: "Two's-complement 8-bit subtraction (Cin=1 for A - B)." },
+    { code: 0x2, bits: "0010", mnemonic: "AND",    cat: "LOGIC", formula: "Y = A & B",                 defaultCin: 0, desc: "8-bit parallel NAND-derived bitwise AND." },
+    { code: 0x3, bits: "0011", mnemonic: "OR",     cat: "LOGIC", formula: "Y = A | B",                 defaultCin: 0, desc: "8-bit parallel De Morgan NAND bitwise OR." },
+    { code: 0x4, bits: "0100", mnemonic: "XOR",    cat: "LOGIC", formula: "Y = A ^ B",                 defaultCin: 0, desc: "8-bit optimal 4-NAND-per-bit bitwise XOR." },
+    { code: 0x5, bits: "0101", mnemonic: "NOT",    cat: "LOGIC", formula: "Y = ~A",                    defaultCin: 0, desc: "8-bit 1-NAND-per-bit bitwise inversion of A." },
+    { code: 0x6, bits: "0110", mnemonic: "SHL",    cat: "SHIFT", formula: "Y = A << 1, C = A[7]",      defaultCin: 0, desc: "Logical shift left by 1 bit; MSB shifts into Carry." },
+    { code: 0x7, bits: "0111", mnemonic: "SHR",    cat: "SHIFT", formula: "Y = A >> 1, C = A[0]",      defaultCin: 0, desc: "Logical shift right by 1 bit; LSB shifts into Carry." },
+    { code: 0x8, bits: "1000", mnemonic: "ROL",    cat: "SHIFT", formula: "Y = {A[6:0], A[7]}",        defaultCin: 0, desc: "Rotate left 1 bit; A[7] wraps to bit 0 and Carry." },
+    { code: 0x9, bits: "1001", mnemonic: "ROR",    cat: "SHIFT", formula: "Y = {A[0], A[7:1]}",        defaultCin: 0, desc: "Rotate right 1 bit; A[0] wraps to bit 7 and Carry." },
+    { code: 0xA, bits: "1010", mnemonic: "INC",    cat: "ARITH", formula: "Y = A + 1",                 defaultCin: 0, desc: "8-bit hardware increment through the main adder core." },
+    { code: 0xB, bits: "1011", mnemonic: "DEC",    cat: "ARITH", formula: "Y = A - 1",                 defaultCin: 0, desc: "8-bit hardware decrement (A + 0xFF) through adder core." },
+    { code: 0xC, bits: "1100", mnemonic: "CMP",    cat: "ARITH", formula: "Flags(A - B)",              defaultCin: 1, desc: "Compare A and B via pure-NAND subtraction to set C/Z/N/V/P." },
+    { code: 0xD, bits: "1101", mnemonic: "MUL4",   cat: "MUL",   formula: "Y = A[3:0] * B[3:0]",       defaultCin: 0, desc: "Pure-NAND 4x4->8-bit Carry-Save hardware array multiplier." },
+    { code: 0xE, bits: "1110", mnemonic: "PASS_A", cat: "MISC",  formula: "Y = A",                     defaultCin: 0, desc: "Pass operand A straight to output & flag evaluation." },
+    { code: 0xF, bits: "1111", mnemonic: "ZERO",   cat: "MISC",  formula: "Y = 0x00",                  defaultCin: 0, desc: "Drive zero bus (Z=1, P=1)." },
   ];
 
+  const BY_MNEMONIC = Object.create(null);
+  for (let i = 0; i < OPCODES.length; i++) BY_MNEMONIC[OPCODES[i].mnemonic] = OPCODES[i];
+
   function getOpcode(code) {
-    return OPCODES[code] || OPCODES[0];
+    return OPCODES[code & 0xf] || OPCODES[0];
   }
 
-  return { OPCODES, getOpcode };
+  return { OPCODES, BY_MNEMONIC, getOpcode };
 });
